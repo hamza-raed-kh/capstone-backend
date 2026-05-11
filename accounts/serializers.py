@@ -1,0 +1,75 @@
+from rest_framework import serializers
+from .models import User, UserBlock, UserFollower
+
+
+class UserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = (
+            "id",
+            "email",
+            "first_name",
+            "last_name",
+            "date_of_birth",
+            "bio",
+            "gender",
+            "profile_picture",
+            "created_at",
+            "is_active",
+        )
+        read_only_fields = ("id", "email", "created_at", "is_active")
+
+
+class RegisterSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True, min_length=8)
+
+    class Meta:
+        model = User
+        fields = (
+            "email",
+            "password",
+            "first_name",
+            "last_name",
+            "date_of_birth",
+            "gender",
+        )
+
+    def create(self, validated_data):
+        password = validated_data.pop("password")
+        user = User(**validated_data)
+        user.set_password(password)
+        user.save()
+        return user
+
+
+class NestedUserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ("id", "email", "first_name", "last_name", "profile_picture")
+
+
+class UserBlockSerializer(serializers.ModelSerializer):
+    blocker_detail = NestedUserSerializer(source="blocker", read_only=True)
+    blocked_detail = NestedUserSerializer(source="blocked", read_only=True)
+
+    class Meta:
+        model = UserBlock
+        fields = ("id", "blocker", "blocker_detail", "blocked", "blocked_detail", "created_at")
+        read_only_fields = ("id", "blocker", "created_at")
+
+
+class UserFollowerSerializer(serializers.ModelSerializer):
+    follower_detail = NestedUserSerializer(source="follower", read_only=True)
+    followed_detail = NestedUserSerializer(source="followed", read_only=True)
+
+    class Meta:
+        model = UserFollower
+        fields = (
+            "id",
+            "followed",
+            "followed_detail",
+            "follower",
+            "follower_detail",
+            "created_at",
+        )
+        read_only_fields = ("id", "created_at")

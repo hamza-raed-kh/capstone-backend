@@ -1,0 +1,56 @@
+from rest_framework import serializers
+from .models import (
+    EventType, Event, EventTopic,
+    EventEditRequest, EventInvitation, FAQQuestion,
+)
+
+
+class EventTypeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EventType
+        fields = ("id", "name", "slug")
+        read_only_fields = ("id",)
+
+
+class EventSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Event
+        fields = (
+            "id", "organizer", "title", "event_type", "status",
+            "visibility", "reward", "capacity", "team_size_min",
+            "team_size_max", "location", "description", "start_date",
+            "end_date", "topics", "created_at", "updated_at",
+        )
+        read_only_fields = ("id", "created_at", "updated_at")
+
+
+class EventTopicSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EventTopic
+        fields = ("id", "event", "topic")
+        read_only_fields = ("id",)
+
+
+class EventEditRequestSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EventEditRequest
+        fields = (
+            "id", "event", "requested_by", "admin_comment",
+            "request_status", "title", "description", "start_date",
+            "end_date", "location", "event_type", "created_at",
+        )
+        read_only_fields = ("id", "requested_by", "created_at")
+
+
+class EventInvitationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EventInvitation
+        fields = ("id", "event", "user", "status", "created_at")
+        read_only_fields = ("id", "created_at")
+
+
+class FAQQuestionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = FAQQuestion
+        fields = ("id", "event", "question_text", "answer_text", "position")
+        read_only_fields = ("id",)
