@@ -3,15 +3,24 @@
 ## Stack
 - Python 3.14+, Django 6.x, Django REST Framework, PostgreSQL (dev: SQLite)
 - JWT auth via djangorestframework-simplejwt
-- WebSocket chat via Django Channels + Daphne + InMemoryChannelLayer
+- WebSocket chat via Django Channels + Daphne + InMemoryChannelLayer (dev only — no Redis)
 - API docs via drf-spectacular (Swagger UI at `/api/docs/`, schema at `/api/schema/`)
+- Dev-only settings in `config/settings.py`: `DEBUG=True`, `CORS_ALLOW_ALL_ORIGINS=True`
 
 ## Commands
 ```bash
-# Run dev server (ASGI with Daphne/Channels)
+# Setup
+source .venv/bin/activate
+# or rebuild venv: python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+
+# Run dev server (ASGI Daphne/Channels — supports WebSocket)
 python manage.py runserver
 
-# Rebuild migrations from scratch
+# Run tests (per app or all)
+python manage.py test accounts
+python manage.py test  # all 7 apps
+
+# Rebuild migrations from scratch (SQLite dev only)
 rm db.sqlite3 && for app in accounts topics events teams submissions notifications chat; do
   rm -f $app/migrations/*.py
 done
