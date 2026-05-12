@@ -16,7 +16,13 @@ class TeamViewSet(viewsets.ModelViewSet):
         return [permissions.AllowAny()]
 
     def perform_create(self, serializer):
-        serializer.save()
+        team = serializer.save()
+        TeamParticipant.objects.create(
+            team=team,
+            user=self.request.user,
+            status=TeamParticipant.Status.ACCEPTED,
+            leader=True,
+        )
 
 
 class TeamParticipantViewSet(viewsets.ModelViewSet):

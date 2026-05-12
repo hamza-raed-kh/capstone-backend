@@ -16,9 +16,9 @@ source .venv/bin/activate
 # Run dev server (ASGI Daphne/Channels — supports WebSocket)
 python manage.py runserver
 
-# Run tests (per app or all)
+# Run tests (141 tests across all 7 apps)
 python manage.py test accounts
-python manage.py test  # all 7 apps
+python manage.py test -v 2  # verbose, all apps
 
 # Rebuild migrations from scratch (SQLite dev only)
 rm db.sqlite3 && for app in accounts topics events teams submissions notifications chat; do
@@ -38,11 +38,20 @@ python manage.py createsuperuser
 
 ## When making changes
 1. Always run `python manage.py makemigrations && python manage.py migrate` after model changes
-2. Run `python manage.py runserver` and test endpoints with curl
-3. Update ROADMAP.md with completed tasks
-4. Follow existing patterns: ModelViewSet + ModelSerializer + DefaultRouter
-5. Don't add comments to code unless asked
-6. Permission classes go in `accounts/permissions.py` for shared, or inline via `get_permissions()`
+2. Run `python manage.py test` to verify nothing broke — 141 tests across all 7 apps
+3. Follow existing patterns: ModelViewSet + ModelSerializer + DefaultRouter
+4. Don't add comments to code unless asked
+5. Permission classes go in `accounts/permissions.py` for shared, or inline via `get_permissions()`
+
+## Tests
+
+- **141 tests** across all 7 apps, all passing
+- Run `python manage.py test` (all) or `python manage.py test <app>` (per app)
+- Verbose: `python manage.py test -v 2`
+- Tests use `rest_framework.test.APITestCase` — no running server needed
+- **Pagination note**: paginated responses return `{"count": N, "results": [...]}` — always assert on `results`
+- Test files mirror app structure: each `app/tests.py` covers that app's endpoints
+- Key coverage: auth guards, CRUD, permission boundaries (organizer/leader/admin), follow/block, event edit request workflow, invitation accept/decline, chat channels + messages, edge cases (duplicates, nonexistent IDs, self-operations)
 
 ## Permission model
 

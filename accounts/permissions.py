@@ -28,7 +28,10 @@ class IsEventOrganizerOrReadOnly(BasePermission):
     def has_object_permission(self, request, view, obj):
         if request.method in SAFE_METHODS:
             return True
-        return request.user.is_authenticated and obj.organizer == request.user
+        organizer = getattr(obj, "organizer", None)
+        if organizer is None and hasattr(obj, "event"):
+            organizer = obj.event.organizer
+        return request.user.is_authenticated and organizer == request.user
 
 
 class IsEventOrganizer(BasePermission):
@@ -36,7 +39,10 @@ class IsEventOrganizer(BasePermission):
         return request.user.is_authenticated
 
     def has_object_permission(self, request, view, obj):
-        return obj.organizer == request.user
+        organizer = getattr(obj, "organizer", None)
+        if organizer is None and hasattr(obj, "event"):
+            organizer = obj.event.organizer
+        return organizer == request.user
 
 
 class IsTeamLeaderOrReadOnly(BasePermission):

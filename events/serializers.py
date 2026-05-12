@@ -21,7 +21,7 @@ class EventSerializer(serializers.ModelSerializer):
             "team_size_max", "location", "description", "start_date",
             "end_date", "topics", "created_at", "updated_at",
         )
-        read_only_fields = ("id", "created_at", "updated_at")
+        read_only_fields = ("id", "organizer", "created_at", "updated_at")
 
 
 class EventTopicSerializer(serializers.ModelSerializer):
