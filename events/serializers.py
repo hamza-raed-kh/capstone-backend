@@ -18,8 +18,8 @@ class EventSerializer(serializers.ModelSerializer):
         fields = (
             "id", "organizer", "title", "event_type", "status",
             "visibility", "reward", "capacity", "team_size_min",
-            "team_size_max", "location", "description", "start_date",
-            "end_date", "topics", "created_at", "updated_at",
+            "team_size_max", "location", "description", "banner",
+            "start_date", "end_date", "topics", "created_at", "updated_at",
         )
         read_only_fields = ("id", "organizer", "created_at", "updated_at")
 

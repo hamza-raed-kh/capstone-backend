@@ -38,6 +38,7 @@ class Event(models.Model):
     team_size_max = models.PositiveIntegerField(default=1)
     location = models.CharField(max_length=200, blank=True)
     description = models.TextField(blank=True)
+    banner = models.ImageField(upload_to="event_banners/", blank=True)
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
     topics = models.ManyToManyField(
