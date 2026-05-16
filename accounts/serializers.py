@@ -16,8 +16,9 @@ class UserSerializer(serializers.ModelSerializer):
             "profile_picture",
             "created_at",
             "is_active",
+            "is_staff",
         )
-        read_only_fields = ("id", "email", "created_at", "is_active")
+        read_only_fields = ("id", "email", "created_at", "is_active", "is_staff")
 
 
 class RegisterSerializer(serializers.ModelSerializer):

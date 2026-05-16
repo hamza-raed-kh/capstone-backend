@@ -1,6 +1,7 @@
-from rest_framework import viewsets, status, permissions
+from rest_framework import viewsets, status, permissions, filters
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from django_filters.rest_framework import DjangoFilterBackend
 from accounts.permissions import IsEventOrganizer, IsStaffOrReadOnly
 from .models import (
     EventType, Event, EventTopic,
@@ -11,6 +12,8 @@ from .serializers import (
     EventEditRequestSerializer, EventInvitationSerializer,
     FAQQuestionSerializer,
 )
+from chat.models import Channel
+from .filters import EventFilter
 
 
 class EventTypeViewSet(viewsets.ModelViewSet):
@@ -22,6 +25,9 @@ class EventTypeViewSet(viewsets.ModelViewSet):
 class EventViewSet(viewsets.ModelViewSet):
     queryset = Event.objects.all()
     serializer_class = EventSerializer
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter]
+    filterset_class = EventFilter
+    search_fields = ["title", "description"]
 
     def get_permissions(self):
         if self.action in ("update", "partial_update", "destroy"):
@@ -32,6 +38,21 @@ class EventViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(organizer=self.request.user)
+
+    def perform_update(self, serializer):
+        event = self.get_object()
+        was_pending = event.status == "pending"
+        instance = serializer.save()
+        if was_pending and instance.status == "open":
+            defaults = {"visibility": Channel.Visibility.PUBLIC}
+            Channel.objects.get_or_create(
+                event=instance, name="announcements", type=Channel.Type.ANNOUNCEMENT,
+                defaults={**defaults, "visibility": Channel.Visibility.PUBLIC},
+            )
+            Channel.objects.get_or_create(
+                event=instance, name="general", type=Channel.Type.NORMAL,
+                defaults=defaults,
+            )
 
 
 class EventTopicViewSet(viewsets.ModelViewSet):

@@ -39,6 +39,8 @@ class IsEventOrganizer(BasePermission):
         return request.user.is_authenticated
 
     def has_object_permission(self, request, view, obj):
+        if request.user.is_staff:
+            return True
         organizer = getattr(obj, "organizer", None)
         if organizer is None and hasattr(obj, "event"):
             organizer = obj.event.organizer
