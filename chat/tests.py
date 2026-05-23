@@ -175,7 +175,7 @@ class MessageTests(APITestCase):
             {"content": "Hello!", "channel": 1},
             format="json",
         )
-        self.assertEqual(r.json()["user"], 1)
+        self.assertEqual(r.json()["user"]["id"], 1)
 
     def test_list_messages(self):
         self.client.post(
