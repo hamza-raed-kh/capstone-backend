@@ -1,9 +1,14 @@
 from rest_framework import viewsets, permissions
 from rest_framework.exceptions import PermissionDenied
 from django_filters.rest_framework import DjangoFilterBackend
+from django.contrib.auth import get_user_model
 from accounts.permissions import IsEventOrganizer
+from notifications.models import Notification, NotificationRecipient
+from teams.models import Team, TeamParticipant
 from .models import Channel, Message
 from .serializers import ChannelSerializer, MessageSerializer
+
+User = get_user_model()
 
 
 class ChannelViewSet(viewsets.ModelViewSet):
@@ -38,7 +43,28 @@ class MessageViewSet(viewsets.ModelViewSet):
         return [permissions.AllowAny()]
 
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
+        message = serializer.save(user=self.request.user)
+        if message.channel.type == Channel.Type.ANNOUNCEMENT:
+            event = message.channel.event
+            participants = (
+                user
+                for user in User.objects.filter(
+                    team_participations__team__event=event,
+                    team_participations__team__status=Team.Status.ACCEPTED,
+                    team_participations__status=TeamParticipant.Status.ACCEPTED,
+                ).distinct()
+                if user != self.request.user
+            )
+            notification = Notification.objects.create(
+                type=Notification.Type.MESSAGE,
+                actor=self.request.user,
+                content=f"New announcement in {message.channel.name}: {message.content[:200]}",
+                link=f"/community/{event.id}/{message.channel.id}",
+                event=event,
+            )
+            NotificationRecipient.objects.bulk_create(
+                [NotificationRecipient(notification=notification, recipient=user) for user in participants]
+            )
 
     def perform_update(self, serializer):
         msg = self.get_object()
