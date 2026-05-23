@@ -1,5 +1,6 @@
 from rest_framework import serializers
-from .models import User, UserBlock, UserFollower
+from .models import User, UserBlock, UserFollower, UserInterest
+from topics.serializers import TopicSerializer
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -41,6 +42,15 @@ class RegisterSerializer(serializers.ModelSerializer):
         user.set_password(password)
         user.save()
         return user
+
+
+class UserInterestSerializer(serializers.ModelSerializer):
+    topic = TopicSerializer(read_only=True)
+
+    class Meta:
+        model = UserInterest
+        fields = ("id", "topic")
+        read_only_fields = ("id",)
 
 
 class NestedUserSerializer(serializers.ModelSerializer):

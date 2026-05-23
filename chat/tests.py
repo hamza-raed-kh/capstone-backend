@@ -129,7 +129,7 @@ class ChannelTests(APITestCase):
         _create_event(self.client)
         self.client.post(
             BASE + "chat-channels/",
-            {"name": "General", "event": 1, "visibility": "public", "type": "normal"},
+            {"name": "General", "event": 2, "visibility": "public", "type": "normal"},
             format="json",
         )
         _register(self.client, "x@t.com", "Testpass123!", "X", "Y")

@@ -2,12 +2,13 @@ from django.shortcuts import get_object_or_404
 from rest_framework import generics, status, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from .models import User, UserBlock, UserFollower
+from .models import User, UserBlock, UserFollower, UserInterest
 from .serializers import (
     UserSerializer,
     RegisterSerializer,
     UserBlockSerializer,
     UserFollowerSerializer,
+    UserInterestSerializer,
 )
 
 
@@ -110,3 +111,27 @@ class BlockedUsersListView(generics.ListAPIView):
 
     def get_queryset(self):
         return UserBlock.objects.filter(blocker=self.request.user)
+
+
+class UserInterestView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request):
+        interests = UserInterest.objects.filter(user=request.user)
+        serializer = UserInterestSerializer(interests, many=True)
+        return Response(serializer.data)
+
+    def put(self, request):
+        topic_ids = request.data.get("topic_ids", [])
+        if not isinstance(topic_ids, list):
+            return Response(
+                {"detail": "topic_ids must be a list."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        user = request.user
+        UserInterest.objects.filter(user=user).delete()
+        for tid in topic_ids:
+            UserInterest.objects.create(user=user, topic_id=tid)
+        interests = UserInterest.objects.filter(user=user)
+        serializer = UserInterestSerializer(interests, many=True)
+        return Response(serializer.data)

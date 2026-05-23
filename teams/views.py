@@ -1,4 +1,5 @@
 from rest_framework import viewsets, permissions
+from rest_framework.exceptions import PermissionDenied
 from accounts.permissions import IsTeamLeaderOrReadOnly
 from .models import Team, TeamParticipant
 from .serializers import TeamSerializer, TeamParticipantSerializer
@@ -30,6 +31,33 @@ class TeamParticipantViewSet(viewsets.ModelViewSet):
     serializer_class = TeamParticipantSerializer
 
     def get_permissions(self):
-        if self.action == "create":
-            return [permissions.IsAuthenticated()]
-        return [permissions.AllowAny()]
+        return [permissions.IsAuthenticated()]
+
+    def perform_create(self, serializer):
+        team = serializer.validated_data["team"]
+        user = serializer.validated_data.get("user", self.request.user)
+        if not TeamParticipant.objects.filter(
+            team=team, user=self.request.user, leader=True,
+            status=TeamParticipant.Status.ACCEPTED,
+        ).exists() and self.request.user != user:
+            raise PermissionDenied("Only the team leader can add members.")
+        serializer.save()
+
+    def perform_update(self, serializer):
+        participant = self.get_object()
+        team = participant.team
+        if not TeamParticipant.objects.filter(
+            team=team, user=self.request.user, leader=True,
+            status=TeamParticipant.Status.ACCEPTED,
+        ).exists() and participant.user != self.request.user:
+            raise PermissionDenied("Only the team leader or the participant can edit this.")
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        team = instance.team
+        if not TeamParticipant.objects.filter(
+            team=team, user=self.request.user, leader=True,
+            status=TeamParticipant.Status.ACCEPTED,
+        ).exists() and instance.user != self.request.user:
+            raise PermissionDenied("Only the team leader or the participant can remove this.")
+        instance.delete()

@@ -8,6 +8,13 @@ class NotificationViewSet(viewsets.ModelViewSet):
     queryset = Notification.objects.all()
     serializer_class = NotificationSerializer
 
+    def get_queryset(self):
+        if self.action in ("list", "retrieve"):
+            return Notification.objects.filter(
+                recipients__recipient=self.request.user,
+            ).distinct()
+        return Notification.objects.all()
+
     def get_permissions(self):
         if self.action in ("list", "retrieve"):
             return [permissions.IsAuthenticated()]
@@ -17,6 +24,11 @@ class NotificationViewSet(viewsets.ModelViewSet):
 class NotificationRecipientViewSet(viewsets.ModelViewSet):
     queryset = NotificationRecipient.objects.all()
     serializer_class = NotificationRecipientSerializer
+
+    def get_queryset(self):
+        if self.action in ("list", "retrieve"):
+            return NotificationRecipient.objects.filter(recipient=self.request.user)
+        return NotificationRecipient.objects.all()
 
     def get_permissions(self):
         if self.action in ("list", "retrieve"):
