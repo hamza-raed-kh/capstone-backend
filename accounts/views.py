@@ -2,6 +2,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework import generics, status, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.views import TokenObtainPairView
 from .models import User, UserBlock, UserFollower, UserInterest
 from .serializers import (
     UserSerializer,
@@ -9,6 +10,7 @@ from .serializers import (
     UserBlockSerializer,
     UserFollowerSerializer,
     UserInterestSerializer,
+    AdminTokenObtainPairSerializer,
 )
 
 
@@ -135,3 +137,7 @@ class UserInterestView(APIView):
         interests = UserInterest.objects.filter(user=user)
         serializer = UserInterestSerializer(interests, many=True)
         return Response(serializer.data)
+
+
+class AdminTokenObtainPairView(TokenObtainPairView):
+    serializer_class = AdminTokenObtainPairSerializer

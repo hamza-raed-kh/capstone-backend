@@ -1,6 +1,17 @@
 from rest_framework import serializers
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from .models import User, UserBlock, UserFollower, UserInterest
 from topics.serializers import TopicSerializer
+
+
+class AdminTokenObtainPairSerializer(TokenObtainPairSerializer):
+    def validate(self, attrs):
+        data = super().validate(attrs)
+        if not self.user.is_staff:
+            raise serializers.ValidationError(
+                "Only staff users can access the admin panel."
+            )
+        return data
 
 
 class UserSerializer(serializers.ModelSerializer):
