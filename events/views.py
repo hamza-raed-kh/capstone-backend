@@ -46,14 +46,29 @@ class EventViewSet(viewsets.ModelViewSet):
         was_pending = event.status == "pending"
         instance = serializer.save()
         if was_pending and instance.status == "open":
-            defaults = {"visibility": Channel.Visibility.PUBLIC}
             Channel.objects.get_or_create(
-                event=instance, name="announcements", type=Channel.Type.ANNOUNCEMENT,
-                defaults={**defaults, "visibility": Channel.Visibility.PUBLIC},
+                event=instance, name="announcements",
+                defaults={
+                    "type": Channel.Type.ANNOUNCEMENT,
+                    "visibility": Channel.Visibility.PUBLIC,
+                    "access": Channel.Access.ANY_AUTH,
+                },
             )
             Channel.objects.get_or_create(
-                event=instance, name="general", type=Channel.Type.NORMAL,
-                defaults=defaults,
+                event=instance, name="general",
+                defaults={
+                    "type": Channel.Type.NORMAL,
+                    "visibility": Channel.Visibility.PUBLIC,
+                    "access": Channel.Access.PARTICIPANTS,
+                },
+            )
+            Channel.objects.get_or_create(
+                event=instance, name="public",
+                defaults={
+                    "type": Channel.Type.NORMAL,
+                    "visibility": Channel.Visibility.PUBLIC,
+                    "access": Channel.Access.ANY_AUTH,
+                },
             )
 
 

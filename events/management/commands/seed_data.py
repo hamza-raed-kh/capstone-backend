@@ -577,12 +577,14 @@ class Command(BaseCommand):
             name="General",
             visibility=Channel.Visibility.PUBLIC,
             type=Channel.Type.NORMAL,
+            access=Channel.Access.ANY_AUTH,
         )
         announcements = Channel.objects.create(
             event=e1,
             name="Announcements",
             visibility=Channel.Visibility.PUBLIC,
             type=Channel.Type.ANNOUNCEMENT,
+            access=Channel.Access.ANY_AUTH,
         )
 
         team1 = Team.objects.get(event=e1, name="AI Wizards")
@@ -592,6 +594,7 @@ class Command(BaseCommand):
             name="AI Wizards Chat",
             visibility=Channel.Visibility.PRIVATE,
             type=Channel.Type.NORMAL,
+            access=Channel.Access.ANY_AUTH,
         )
 
         Message.objects.create(
@@ -631,6 +634,7 @@ class Command(BaseCommand):
             name="General",
             visibility=Channel.Visibility.PUBLIC,
             type=Channel.Type.NORMAL,
+            access=Channel.Access.ANY_AUTH,
         )
         Message.objects.create(
             channel=Channel.objects.get(event=e4, name="General"),
