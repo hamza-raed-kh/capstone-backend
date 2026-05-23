@@ -15,7 +15,7 @@ from .serializers import (
     FAQQuestionSerializer,
 )
 from chat.models import Channel
-from .filters import EventFilter
+from .filters import EventFilter, EventEditRequestFilter
 
 
 class EventTypeViewSet(viewsets.ModelViewSet):
@@ -66,6 +66,8 @@ class EventTopicViewSet(viewsets.ModelViewSet):
 class EventEditRequestViewSet(viewsets.ModelViewSet):
     queryset = EventEditRequest.objects.all()
     serializer_class = EventEditRequestSerializer
+    filter_backends = [DjangoFilterBackend]
+    filterset_class = EventEditRequestFilter
 
     def get_permissions(self):
         if self.action in ("approve", "reject"):
