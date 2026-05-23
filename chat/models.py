@@ -10,6 +10,10 @@ class Channel(models.Model):
         ANNOUNCEMENT = "announcement"
         NORMAL = "normal"
 
+    class Access(models.TextChoices):
+        ANY_AUTH = "any_auth"
+        PARTICIPANTS = "participants"
+
     event = models.ForeignKey(
         "events.Event", on_delete=models.CASCADE, related_name="channels"
     )
@@ -22,6 +26,9 @@ class Channel(models.Model):
         max_length=10, choices=Visibility.choices, default=Visibility.PRIVATE
     )
     type = models.CharField(max_length=20, choices=Type.choices, default=Type.NORMAL)
+    access = models.CharField(
+        max_length=20, choices=Access.choices, default=Access.ANY_AUTH
+    )
 
     class Meta:
         constraints = [

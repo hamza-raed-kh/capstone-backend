@@ -5,7 +5,7 @@ from .models import Channel, Message
 class ChannelSerializer(serializers.ModelSerializer):
     class Meta:
         model = Channel
-        fields = ("id", "event", "team", "name", "visibility", "type")
+        fields = ("id", "event", "team", "name", "visibility", "type", "access")
         read_only_fields = ("id",)
 
 
