@@ -9,6 +9,8 @@ from .serializers import ChannelSerializer, MessageSerializer
 class ChannelViewSet(viewsets.ModelViewSet):
     queryset = Channel.objects.all()
     serializer_class = ChannelSerializer
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ["event", "type"]
 
     def get_permissions(self):
         if self.action in ("list", "retrieve"):

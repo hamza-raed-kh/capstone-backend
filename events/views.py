@@ -216,6 +216,8 @@ class EventInvitationViewSet(viewsets.ModelViewSet):
 class FAQQuestionViewSet(viewsets.ModelViewSet):
     queryset = FAQQuestion.objects.all()
     serializer_class = FAQQuestionSerializer
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ["event"]
 
     def get_permissions(self):
         if self.action in ("list", "retrieve"):
