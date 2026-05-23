@@ -3,6 +3,7 @@ from django.db import models
 
 class Team(models.Model):
     class Status(models.TextChoices):
+        DRAFT = "draft"
         PENDING = "pending"
         ACCEPTED = "accepted"
         REJECTED = "rejected"
@@ -12,7 +13,7 @@ class Team(models.Model):
     )
     name = models.CharField(max_length=200)
     picture = models.ImageField(upload_to="team_pictures/", blank=True)
-    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
     ranking = models.PositiveIntegerField(default=0)
 
     class Meta:
