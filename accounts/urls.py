@@ -8,11 +8,14 @@ from .views import (
     UserFollowingListView,
     BlockUserView,
     BlockedUsersListView,
+    UserInterestView,
+    AdminTokenObtainPairView,
 )
 
 urlpatterns = [
     path("auth/register/", RegisterView.as_view(), name="register"),
     path("auth/login/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
+    path("auth/admin-login/", AdminTokenObtainPairView.as_view(), name="admin_token_obtain_pair"),
     path("auth/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("users/me/", MeView.as_view(), name="user-me"),
     path("users/<int:pk>/follow/", FollowUserView.as_view(), name="user-follow"),
@@ -20,4 +23,5 @@ urlpatterns = [
     path("users/<int:pk>/following/", UserFollowingListView.as_view(), name="user-following"),
     path("users/blocked/", BlockedUsersListView.as_view(), name="blocked-users"),
     path("users/<int:pk>/block/", BlockUserView.as_view(), name="user-block"),
+    path("users/me/interests/", UserInterestView.as_view(), name="user-interests"),
 ]

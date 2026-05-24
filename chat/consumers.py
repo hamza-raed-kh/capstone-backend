@@ -113,6 +113,14 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 ).exists
             )()
 
+        if channel.access == Channel.Access.PARTICIPANTS:
+            return await database_sync_to_async(
+                TeamParticipant.objects.filter(
+                    team__event=channel.event, user=user,
+                    status=TeamParticipant.Status.ACCEPTED,
+                ).exists
+            )()
+
         return True
 
     async def check_send_permission(self, user):

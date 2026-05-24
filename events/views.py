@@ -1,8 +1,10 @@
 from rest_framework import viewsets, status, permissions, filters
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from rest_framework.exceptions import PermissionDenied
 from django_filters.rest_framework import DjangoFilterBackend
 from accounts.permissions import IsEventOrganizer, IsStaffOrReadOnly
+from teams.models import TeamParticipant
 from .models import (
     EventType, Event, EventTopic,
     EventEditRequest, EventInvitation, FAQQuestion,
@@ -13,7 +15,7 @@ from .serializers import (
     FAQQuestionSerializer,
 )
 from chat.models import Channel
-from .filters import EventFilter
+from .filters import EventFilter, EventEditRequestFilter
 
 
 class EventTypeViewSet(viewsets.ModelViewSet):
@@ -44,14 +46,29 @@ class EventViewSet(viewsets.ModelViewSet):
         was_pending = event.status == "pending"
         instance = serializer.save()
         if was_pending and instance.status == "open":
-            defaults = {"visibility": Channel.Visibility.PUBLIC}
             Channel.objects.get_or_create(
-                event=instance, name="announcements", type=Channel.Type.ANNOUNCEMENT,
-                defaults={**defaults, "visibility": Channel.Visibility.PUBLIC},
+                event=instance, name="announcements",
+                defaults={
+                    "type": Channel.Type.ANNOUNCEMENT,
+                    "visibility": Channel.Visibility.PUBLIC,
+                    "access": Channel.Access.ANY_AUTH,
+                },
             )
             Channel.objects.get_or_create(
-                event=instance, name="general", type=Channel.Type.NORMAL,
-                defaults=defaults,
+                event=instance, name="general",
+                defaults={
+                    "type": Channel.Type.NORMAL,
+                    "visibility": Channel.Visibility.PUBLIC,
+                    "access": Channel.Access.PARTICIPANTS,
+                },
+            )
+            Channel.objects.get_or_create(
+                event=instance, name="public",
+                defaults={
+                    "type": Channel.Type.NORMAL,
+                    "visibility": Channel.Visibility.PUBLIC,
+                    "access": Channel.Access.ANY_AUTH,
+                },
             )
 
 
@@ -64,6 +81,8 @@ class EventTopicViewSet(viewsets.ModelViewSet):
 class EventEditRequestViewSet(viewsets.ModelViewSet):
     queryset = EventEditRequest.objects.all()
     serializer_class = EventEditRequestSerializer
+    filter_backends = [DjangoFilterBackend]
+    filterset_class = EventEditRequestFilter
 
     def get_permissions(self):
         if self.action in ("approve", "reject"):
@@ -78,6 +97,17 @@ class EventEditRequestViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(requested_by=self.request.user)
+
+    def perform_update(self, serializer):
+        req = self.get_object()
+        if req.requested_by != self.request.user and not self.request.user.is_staff:
+            raise PermissionDenied("You do not own this edit request.")
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        if instance.requested_by != self.request.user and not self.request.user.is_staff:
+            raise PermissionDenied("You do not own this edit request.")
+        instance.delete()
 
     @action(detail=True, methods=["post"])
     def approve(self, request, pk=None):
@@ -122,14 +152,37 @@ class EventInvitationViewSet(viewsets.ModelViewSet):
     queryset = EventInvitation.objects.all()
     serializer_class = EventInvitationSerializer
 
+    def get_queryset(self):
+        user = self.request.user
+        if self.action in ("list", "retrieve"):
+            return EventInvitation.objects.filter(user=user)
+        return EventInvitation.objects.all()
+
     def get_permissions(self):
         if self.action in ("accept", "decline"):
             return [permissions.IsAuthenticated()]
-        if self.action in ("create",):
-            return [permissions.IsAuthenticated()]
-        if self.action in ("update", "partial_update", "destroy"):
+        if self.action in ("create", "update", "partial_update", "destroy"):
             return [permissions.IsAuthenticated()]
         return [permissions.IsAuthenticated()]
+
+    def perform_create(self, serializer):
+        event = serializer.validated_data["event"]
+        if event.organizer != self.request.user and not self.request.user.is_staff:
+            raise PermissionDenied("Only the event organizer can send invitations.")
+        serializer.save()
+
+    def perform_update(self, serializer):
+        invitation = self.get_object()
+        event = invitation.event
+        if event.organizer != self.request.user and not self.request.user.is_staff:
+            raise PermissionDenied("Only the event organizer can modify invitations.")
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        event = instance.event
+        if event.organizer != self.request.user and not self.request.user.is_staff:
+            raise PermissionDenied("Only the event organizer can remove invitations.")
+        instance.delete()
 
     @action(detail=True, methods=["post"])
     def accept(self, request, pk=None):
@@ -163,8 +216,16 @@ class EventInvitationViewSet(viewsets.ModelViewSet):
 class FAQQuestionViewSet(viewsets.ModelViewSet):
     queryset = FAQQuestion.objects.all()
     serializer_class = FAQQuestionSerializer
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ["event"]
 
     def get_permissions(self):
         if self.action in ("list", "retrieve"):
             return [permissions.AllowAny()]
         return [permissions.IsAuthenticated(), IsEventOrganizer()]
+
+    def perform_create(self, serializer):
+        event = serializer.validated_data["event"]
+        if event.organizer != self.request.user and not self.request.user.is_staff:
+            raise PermissionDenied("Only the event organizer can manage FAQs.")
+        serializer.save()

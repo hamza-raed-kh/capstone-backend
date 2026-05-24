@@ -49,6 +49,7 @@ class PublicReadTests(APITestCase):
         self.assertEqual(r.status_code, status.HTTP_200_OK)
 
     def test_list_participants(self):
+        _auth(self.client)
         r = self.client.get(BASE + "team-participants/")
         self.assertEqual(r.status_code, status.HTTP_200_OK)
 
@@ -171,14 +172,18 @@ class ParticipantTests(APITestCase):
         )
         self.assertEqual(r.status_code, status.HTTP_201_CREATED)
 
-    def test_list_participants_public(self):
+    def test_list_participants_auth_required(self):
+        self.client.credentials()
+        r = self.client.get(BASE + "team-participants/")
+        self.assertEqual(r.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_list_participants(self):
         self.client.credentials(HTTP_AUTHORIZATION="Bearer " + self.member_token)
         self.client.post(
             BASE + "team-participants/",
             {"team": 1, "user": 2, "status": "accepted", "leader": False},
             format="json",
         )
-        self.client.credentials()
         r = self.client.get(BASE + "team-participants/")
         self.assertEqual(r.status_code, status.HTTP_200_OK)
         self.assertEqual(len(r.json()["results"]), 2)

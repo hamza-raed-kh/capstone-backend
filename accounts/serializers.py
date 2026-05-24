@@ -1,5 +1,17 @@
 from rest_framework import serializers
-from .models import User, UserBlock, UserFollower
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from .models import User, UserBlock, UserFollower, UserInterest
+from topics.serializers import TopicSerializer
+
+
+class AdminTokenObtainPairSerializer(TokenObtainPairSerializer):
+    def validate(self, attrs):
+        data = super().validate(attrs)
+        if not self.user.is_staff:
+            raise serializers.ValidationError(
+                "Only staff users can access the admin panel."
+            )
+        return data
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -41,6 +53,15 @@ class RegisterSerializer(serializers.ModelSerializer):
         user.set_password(password)
         user.save()
         return user
+
+
+class UserInterestSerializer(serializers.ModelSerializer):
+    topic = TopicSerializer(read_only=True)
+
+    class Meta:
+        model = UserInterest
+        fields = ("id", "topic")
+        read_only_fields = ("id",)
 
 
 class NestedUserSerializer(serializers.ModelSerializer):
