@@ -33,10 +33,12 @@ class EventTopicSerializer(serializers.ModelSerializer):
 
 
 class EventEditRequestSerializer(serializers.ModelSerializer):
+    event_detail = EventSerializer(source="event", read_only=True)
+
     class Meta:
         model = EventEditRequest
         fields = (
-            "id", "event", "requested_by", "admin_comment",
+            "id", "event", "event_detail", "requested_by", "admin_comment",
             "request_status", "description", "reward", "capacity",
             "team_size_min", "team_size_max", "banner", "start_date",
             "end_date", "location", "created_at",
