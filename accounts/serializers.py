@@ -28,6 +28,7 @@ class UserSerializer(serializers.ModelSerializer):
             "bio",
             "gender",
             "profile_picture",
+            "theme",
             "created_at",
             "is_active",
             "is_staff",

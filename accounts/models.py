@@ -16,6 +16,11 @@ class User(AbstractBaseUser, PermissionsMixin):
         MALE = "male"
         FEMALE = "female"
 
+    class Theme(models.TextChoices):
+        LIGHT = "light"
+        DARK = "dark"
+        SYSTEM = "system"
+
     email = models.EmailField(unique=True)
     first_name = models.CharField(max_length=150)
     last_name = models.CharField(max_length=150)
@@ -23,6 +28,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     bio = models.TextField(blank=True)
     gender = models.CharField(max_length=10, choices=Gender.choices, blank=True)
     profile_picture = models.ImageField(upload_to=profile_picture_path, blank=True)
+    theme = models.CharField(max_length=10, choices=Theme.choices, default=Theme.SYSTEM)
     created_at = models.DateTimeField(auto_now_add=True)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
