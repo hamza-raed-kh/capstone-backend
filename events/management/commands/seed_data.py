@@ -424,7 +424,27 @@ class Command(BaseCommand):
             team=t4, user=self.eve, status=TeamParticipant.Status.ACCEPTED, leader=True,
         )
 
-        self.teams = [t1, t2, t3, t4]
+        e6 = self.events[5]
+        t5 = Team.objects.create(
+            event=e6, name="Security Ninjas", status=Team.Status.ACCEPTED, ranking=1,
+        )
+        TeamParticipant.objects.create(
+            team=t5, user=self.bob, status=TeamParticipant.Status.ACCEPTED, leader=True,
+        )
+        t6 = Team.objects.create(
+            event=e6, name="Crypto Defenders", status=Team.Status.ACCEPTED, ranking=2,
+        )
+        TeamParticipant.objects.create(
+            team=t6, user=self.carol, status=TeamParticipant.Status.ACCEPTED, leader=True,
+        )
+        t7 = Team.objects.create(
+            event=e6, name="Packet Wizards", status=Team.Status.ACCEPTED, ranking=3,
+        )
+        TeamParticipant.objects.create(
+            team=t7, user=self.dave, status=TeamParticipant.Status.ACCEPTED, leader=True,
+        )
+
+        self.teams = [t1, t2, t3, t4, t5, t6, t7]
         self.stdout.write(f"Created {len(self.teams)} teams.")
 
     def _load_or_create_submission_questions(self):
