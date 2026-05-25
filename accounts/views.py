@@ -10,6 +10,7 @@ from .serializers import (
     UserBlockSerializer,
     UserFollowerSerializer,
     UserInterestSerializer,
+    NestedUserSerializer,
     AdminTokenObtainPairSerializer,
 )
 
@@ -137,6 +138,12 @@ class UserInterestView(APIView):
         interests = UserInterest.objects.filter(user=user)
         serializer = UserInterestSerializer(interests, many=True)
         return Response(serializer.data)
+
+
+class UserDetailView(generics.RetrieveAPIView):
+    queryset = User.objects.all()
+    serializer_class = NestedUserSerializer
+    permission_classes = (permissions.AllowAny,)
 
 
 class AdminTokenObtainPairView(TokenObtainPairView):

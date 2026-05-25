@@ -9,6 +9,7 @@ from .views import (
     BlockUserView,
     BlockedUsersListView,
     UserInterestView,
+    UserDetailView,
     AdminTokenObtainPairView,
 )
 
@@ -23,5 +24,6 @@ urlpatterns = [
     path("users/<int:pk>/following/", UserFollowingListView.as_view(), name="user-following"),
     path("users/blocked/", BlockedUsersListView.as_view(), name="blocked-users"),
     path("users/<int:pk>/block/", BlockUserView.as_view(), name="user-block"),
+    path("users/<int:pk>/", UserDetailView.as_view(), name="user-detail"),
     path("users/me/interests/", UserInterestView.as_view(), name="user-interests"),
 ]
