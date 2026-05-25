@@ -1,4 +1,5 @@
 from rest_framework import viewsets, permissions, exceptions
+from django_filters.rest_framework import DjangoFilterBackend
 from accounts.permissions import IsEventOrganizer
 from teams.models import TeamParticipant
 from .models import (
@@ -35,6 +36,8 @@ def _check_team_member(team, user):
 class TextQuestionViewSet(viewsets.ModelViewSet):
     queryset = TextQuestion.objects.all()
     serializer_class = TextQuestionSerializer
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ["event"]
 
     def get_permissions(self):
         if self.action in ("list", "retrieve"):
@@ -49,6 +52,8 @@ class TextQuestionViewSet(viewsets.ModelViewSet):
 class NumericQuestionViewSet(viewsets.ModelViewSet):
     queryset = NumericQuestion.objects.all()
     serializer_class = NumericQuestionSerializer
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ["event"]
 
     def get_permissions(self):
         if self.action in ("list", "retrieve"):
@@ -63,6 +68,8 @@ class NumericQuestionViewSet(viewsets.ModelViewSet):
 class MultipleChoiceQuestionViewSet(viewsets.ModelViewSet):
     queryset = MultipleChoiceQuestion.objects.all()
     serializer_class = MultipleChoiceQuestionSerializer
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ["event"]
 
     def get_permissions(self):
         if self.action in ("list", "retrieve"):

@@ -43,4 +43,4 @@ class EventEditRequestFilter(django_filters.FilterSet):
 
     class Meta:
         model = EventEditRequest
-        fields = ["request_status", "request_status__in"]
+        fields = ["event", "request_status", "request_status__in"]

@@ -150,6 +150,27 @@ class TeamViewSet(viewsets.ModelViewSet):
         team.save()
         return Response(TeamSerializer(team).data)
 
+    @action(detail=True, methods=["get"])
+    def application_preview(self, request, pk=None):
+        team = self.get_object()
+        if team.event.organizer != request.user and not request.user.is_staff:
+            raise PermissionDenied("Only the event organizer can view applications.")
+            
+        from submissions.models import TextAnswer, NumericAnswer, ChoiceAnswer
+        text_answers = TextAnswer.objects.filter(team=team).select_related("question")
+        num_answers = NumericAnswer.objects.filter(team=team).select_related("question")
+        choice_answers = ChoiceAnswer.objects.filter(team=team).select_related("question")
+        
+        results = []
+        for a in text_answers:
+            results.append({"question": a.question.content, "answer": a.text})
+        for a in num_answers:
+            results.append({"question": a.question.content, "answer": str(a.number)})
+        for a in choice_answers:
+            results.append({"question": a.question.content, "answer": ", ".join([c.content for c in a.choices.all()])})
+            
+        return Response(results)
+
     @action(detail=True, methods=["post"])
     def invite(self, request, pk=None):
         team = self.get_object()
@@ -231,11 +252,13 @@ class TeamParticipantViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         participant = self.get_object()
         team = participant.team
-        if not TeamParticipant.objects.filter(
+        is_organizer = team.event.organizer == self.request.user or self.request.user.is_staff
+        is_leader = TeamParticipant.objects.filter(
             team=team, user=self.request.user, leader=True,
             status=TeamParticipant.Status.ACCEPTED,
-        ).exists() and participant.user != self.request.user:
-            raise PermissionDenied("Only the team leader or the participant can edit this.")
+        ).exists()
+        if not is_leader and participant.user != self.request.user and not is_organizer:
+            raise PermissionDenied("Only the team leader, the participant, or the organizer can edit this.")
         serializer.save()
 
     def perform_destroy(self, instance):
