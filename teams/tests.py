@@ -201,3 +201,180 @@ class ParticipantTests(APITestCase):
             format="json",
         )
         self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+# ── Submit ──
+
+
+class SubmitTests(APITestCase):
+    def setUp(self):
+        _auth(self.client, "lead@t.com")
+        _create_event(self.client)
+        _create_team(self.client)
+
+    def test_leader_can_submit_draft(self):
+        r = self.client.post(BASE + "teams/1/submit/")
+        self.assertEqual(r.status_code, status.HTTP_200_OK)
+        self.assertEqual(r.json()["status"], "pending")
+
+    def test_submit_with_pending_members_fails(self):
+        _register(self.client, "invited@t.com", "Testpass123!", "Inv", "Ited")
+        self.client.post(BASE + "teams/1/invite/", {"email": "invited@t.com"}, format="json")
+        r = self.client.post(BASE + "teams/1/submit/")
+        self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("pending", r.json()["detail"].lower())
+
+    def test_submit_twice_fails(self):
+        self.client.post(BASE + "teams/1/submit/")
+        r = self.client.post(BASE + "teams/1/submit/")
+        self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_non_leader_cannot_submit(self):
+        _register(self.client, "other@t.com", "Testpass123!", "Oth", "Er")
+        r = self.client.post(BASE + "auth/login/", {"email": "other@t.com", "password": "Testpass123!"}, format="json")
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer " + r.json()["access"])
+        r = self.client.post(BASE + "teams/1/submit/")
+        self.assertEqual(r.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_unauth_cannot_submit(self):
+        self.client.credentials()
+        r = self.client.post(BASE + "teams/1/submit/")
+        self.assertEqual(r.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+# ── Invite ──
+
+
+class InviteTests(APITestCase):
+    def setUp(self):
+        _auth(self.client, "lead@t.com")
+        _create_event(self.client)
+        _create_team(self.client)
+        _register(self.client, "invited@t.com", "Testpass123!", "Inv", "Ited")
+
+    def test_leader_can_invite_by_email(self):
+        r = self.client.post(BASE + "teams/1/invite/", {"email": "invited@t.com"}, format="json")
+        self.assertEqual(r.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(r.json()["status"], "pending")
+
+    def test_invite_creates_notification(self):
+        self.client.post(BASE + "teams/1/invite/", {"email": "invited@t.com"}, format="json")
+        r = self.client.post(BASE + "auth/login/", {"email": "invited@t.com", "password": "Testpass123!"}, format="json")
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer " + r.json()["access"])
+        r = self.client.get(BASE + "notifications/")
+        self.assertEqual(r.status_code, status.HTTP_200_OK)
+        notifs = [n for n in r.json()["results"] if n["type"] == "team_invite"]
+        self.assertEqual(len(notifs), 1)
+
+    def test_invite_nonexistent_email_fails(self):
+        r = self.client.post(BASE + "teams/1/invite/", {"email": "nobody@t.com"}, format="json")
+        self.assertEqual(r.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_invite_self_fails(self):
+        r = self.client.post(BASE + "teams/1/invite/", {"email": "lead@t.com"}, format="json")
+        self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_invite_existing_member_fails(self):
+        self.client.post(BASE + "teams/1/invite/", {"email": "invited@t.com"}, format="json")
+        r = self.client.post(BASE + "teams/1/invite/", {"email": "invited@t.com"}, format="json")
+        self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_invite_at_capacity_fails(self):
+        for i in range(3):
+            email = f"m{i}@t.com"
+            _register(self.client, email, "Testpass123!", "Mem", f"ber{i}")
+            self.client.post(BASE + "team-participants/", {"team": 1, "user": 3 + i, "status": "accepted"}, format="json")
+        r = self.client.post(BASE + "teams/1/invite/", {"email": "invited@t.com"}, format="json")
+        self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("capacity", r.json()["detail"].lower())
+
+    def test_pending_members_count_toward_capacity(self):
+        for i in range(3):
+            email = f"m{i}@t.com"
+            _register(self.client, email, "Testpass123!", "Mem", f"ber{i}")
+            self.client.post(BASE + "teams/1/invite/", {"email": email}, format="json")
+        r = self.client.post(BASE + "teams/1/invite/", {"email": "invited@t.com"}, format="json")
+        self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("capacity", r.json()["detail"].lower())
+
+    def test_rejected_does_not_count_toward_capacity(self):
+        _register(self.client, "rejected@t.com", "Testpass123!", "Re", "Jected")
+        self.client.post(BASE + "teams/1/invite/", {"email": "rejected@t.com"}, format="json")
+        r_login = self.client.post(BASE + "auth/login/", {"email": "rejected@t.com", "password": "Testpass123!"}, format="json")
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer " + r_login.json()["access"])
+        self.client.post(BASE + "team-invitations/1/reject/")
+        _auth(self.client, "lead@t.com")
+        r = self.client.post(BASE + "teams/1/invite/", {"email": "invited@t.com"}, format="json")
+        self.assertEqual(r.status_code, status.HTTP_201_CREATED)
+
+    def test_non_leader_cannot_invite(self):
+        _register(self.client, "other@t.com", "Testpass123!", "Oth", "Er")
+        r = self.client.post(BASE + "auth/login/", {"email": "other@t.com", "password": "Testpass123!"}, format="json")
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer " + r.json()["access"])
+        r = self.client.post(BASE + "teams/1/invite/", {"email": "invited@t.com"}, format="json")
+        self.assertEqual(r.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_invite_non_draft_fails(self):
+        self.client.post(BASE + "teams/1/submit/")
+        r = self.client.post(BASE + "teams/1/invite/", {"email": "invited@t.com"}, format="json")
+        self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_unauth_cannot_invite(self):
+        self.client.credentials()
+        r = self.client.post(BASE + "teams/1/invite/", {"email": "invited@t.com"}, format="json")
+        self.assertEqual(r.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+# ── Accept / Reject Invitation ──
+
+
+class AcceptRejectInviteTests(APITestCase):
+    def setUp(self):
+        _auth(self.client, "lead@t.com")
+        _create_event(self.client)
+        _create_team(self.client)
+        _register(self.client, "invited@t.com", "Testpass123!", "Inv", "Ited")
+        self.client.post(BASE + "teams/1/invite/", {"email": "invited@t.com"}, format="json")
+        r = self.client.post(BASE + "auth/login/", {"email": "invited@t.com", "password": "Testpass123!"}, format="json")
+        self.invited_token = r.json()["access"]
+
+    def test_invited_user_can_accept(self):
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer " + self.invited_token)
+        r = self.client.post(BASE + "team-invitations/1/accept/")
+        self.assertEqual(r.status_code, status.HTTP_200_OK)
+        self.assertEqual(r.json()["status"], "accepted")
+
+    def test_invited_user_can_reject(self):
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer " + self.invited_token)
+        r = self.client.post(BASE + "team-invitations/1/reject/")
+        self.assertEqual(r.status_code, status.HTTP_200_OK)
+        self.assertEqual(r.json()["status"], "rejected")
+
+    def test_non_invited_user_cannot_accept(self):
+        _register(self.client, "rand@t.com", "Testpass123!", "Ran", "Dom")
+        r = self.client.post(BASE + "auth/login/", {"email": "rand@t.com", "password": "Testpass123!"}, format="json")
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer " + r.json()["access"])
+        r = self.client.post(BASE + "team-invitations/1/accept/")
+        self.assertEqual(r.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_accept_twice_fails(self):
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer " + self.invited_token)
+        self.client.post(BASE + "team-invitations/1/accept/")
+        r = self.client.post(BASE + "team-invitations/1/accept/")
+        self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_reject_then_accept_fails(self):
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer " + self.invited_token)
+        self.client.post(BASE + "team-invitations/1/reject/")
+        r = self.client.post(BASE + "team-invitations/1/accept/")
+        self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_unauth_cannot_accept(self):
+        self.client.credentials()
+        r = self.client.post(BASE + "team-invitations/1/accept/")
+        self.assertEqual(r.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_unauth_cannot_reject(self):
+        self.client.credentials()
+        r = self.client.post(BASE + "team-invitations/1/reject/")
+        self.assertEqual(r.status_code, status.HTTP_401_UNAUTHORIZED)

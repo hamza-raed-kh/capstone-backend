@@ -7,6 +7,7 @@ class Notification(models.Model):
         BLOCK = "block"
         EVENT_INVITE = "event_invite"
         TEAM_INVITE = "team_invite"
+        TEAM_STATUS = "team_status"
         EVENT_UPDATE = "event_update"
         SUBMISSION = "submission"
         MESSAGE = "message"
