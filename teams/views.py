@@ -12,6 +12,13 @@ class TeamViewSet(viewsets.ModelViewSet):
     queryset = Team.objects.all()
     serializer_class = TeamSerializer
 
+    def get_queryset(self):
+        qs = Team.objects.all()
+        user_id = self.request.query_params.get("user")
+        if user_id:
+            qs = qs.filter(participants__user_id=user_id, participants__status=TeamParticipant.Status.ACCEPTED)
+        return qs.distinct()
+
     def get_permissions(self):
         if self.action in ("update", "partial_update", "destroy"):
             return [permissions.IsAuthenticated(), IsTeamLeaderOrReadOnly()]
