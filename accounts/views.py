@@ -12,6 +12,7 @@ from .serializers import (
     UserInterestSerializer,
     NestedUserSerializer,
     AdminTokenObtainPairSerializer,
+    ChangePasswordSerializer,
 )
 
 
@@ -138,6 +139,17 @@ class UserInterestView(APIView):
         interests = UserInterest.objects.filter(user=user)
         serializer = UserInterestSerializer(interests, many=True)
         return Response(serializer.data)
+
+
+class ChangePasswordView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def post(self, request):
+        serializer = ChangePasswordSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        request.user.set_password(serializer.validated_data["new_password"])
+        request.user.save()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class UserDetailView(generics.RetrieveAPIView):
