@@ -29,7 +29,7 @@ class EventViewSet(viewsets.ModelViewSet):
     serializer_class = EventSerializer
     filter_backends = [DjangoFilterBackend, filters.SearchFilter]
     filterset_class = EventFilter
-    search_fields = ["title", "description"]
+    search_fields = ["title", "description", "reward", "location"]
 
     def get_permissions(self):
         if self.action in ("update", "partial_update", "destroy"):
