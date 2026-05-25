@@ -1,6 +1,14 @@
+import uuid
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 from django.db import models
 from .managers import UserManager
+
+
+def profile_picture_path(instance, filename):
+    ext = filename.split('.')[-1] if '.' in filename else 'jpg'
+    if instance.pk:
+        return f'profiles/user_{instance.pk}.{ext}'
+    return f'profiles/temp_{uuid.uuid4().hex}.{ext}'
 
 
 class User(AbstractBaseUser, PermissionsMixin):
@@ -14,7 +22,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     date_of_birth = models.DateField(null=True, blank=True)
     bio = models.TextField(blank=True)
     gender = models.CharField(max_length=10, choices=Gender.choices, blank=True)
-    profile_picture = models.ImageField(upload_to="profiles/", blank=True)
+    profile_picture = models.ImageField(upload_to=profile_picture_path, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
