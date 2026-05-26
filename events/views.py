@@ -29,7 +29,7 @@ class EventViewSet(viewsets.ModelViewSet):
     serializer_class = EventSerializer
     filter_backends = [DjangoFilterBackend, filters.SearchFilter]
     filterset_class = EventFilter
-    search_fields = ["title", "description"]
+    search_fields = ["title", "description", "reward", "location"]
 
     def get_permissions(self):
         if self.action in ("update", "partial_update", "destroy"):
@@ -71,6 +71,53 @@ class EventViewSet(viewsets.ModelViewSet):
                 },
             )
 
+    @action(detail=True, methods=["post"])
+    def invite(self, request, pk=None):
+        event = self.get_object()
+        if event.organizer != request.user and not request.user.is_staff:
+            raise PermissionDenied("Only the event organizer can invite users.")
+        
+        email = request.data.get("email")
+        username = request.data.get("username")
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        
+        try:
+            if email:
+                invited_user = User.objects.get(email=email)
+            elif username:
+                invited_user = User.objects.get(username=username)
+            else:
+                return Response({"detail": "Username or email is required."}, status=status.HTTP_400_BAD_REQUEST)
+        except User.DoesNotExist:
+            return Response({"detail": "User not found."}, status=status.HTTP_404_NOT_FOUND)
+            
+        if invited_user == request.user:
+            return Response({"detail": "You cannot invite yourself."}, status=status.HTTP_400_BAD_REQUEST)
+            
+        if event.invitations.filter(user=invited_user).exclude(status=EventInvitation.Status.REJECTED).exists():
+            return Response({"detail": "User has already been invited."}, status=status.HTTP_400_BAD_REQUEST)
+            
+        invitation = EventInvitation.objects.create(
+            event=event,
+            user=invited_user,
+            status=EventInvitation.Status.PENDING,
+        )
+        
+        from notifications.models import Notification, NotificationRecipient
+        notification = Notification.objects.create(
+            type=Notification.Type.EVENT_INVITE,
+            actor=request.user,
+            content=f"You've been invited to participate in '{event.title}'",
+            link=f"/competition/{event.id}",
+            event=event,
+        )
+        NotificationRecipient.objects.create(
+            notification=notification,
+            recipient=invited_user,
+        )
+        
+        return Response(EventInvitationSerializer(invitation).data, status=status.HTTP_201_CREATED)
 
 class EventTopicViewSet(viewsets.ModelViewSet):
     queryset = EventTopic.objects.all()
@@ -87,13 +134,13 @@ class EventEditRequestViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ("approve", "reject"):
             return [permissions.IsAdminUser()]
-        if self.action in ("update", "partial_update", "destroy"):
-            return [permissions.IsAuthenticated()]
-        if self.action == "create":
-            return [permissions.IsAuthenticated()]
-        if self.action in ("list", "retrieve"):
-            return [permissions.IsAdminUser()]
         return [permissions.IsAuthenticated()]
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_staff:
+            return EventEditRequest.objects.all()
+        return EventEditRequest.objects.filter(requested_by=user)
 
     def perform_create(self, serializer):
         serializer.save(requested_by=self.request.user)
@@ -118,18 +165,24 @@ class EventEditRequestViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         event = req.event
-        if req.title:
-            event.title = req.title
         if req.description:
             event.description = req.description
+        if req.reward:
+            event.reward = req.reward
+        if req.capacity is not None:
+            event.capacity = req.capacity
+        if req.team_size_min is not None:
+            event.team_size_min = req.team_size_min
+        if req.team_size_max is not None:
+            event.team_size_max = req.team_size_max
+        if req.banner:
+            event.banner = req.banner
         if req.start_date:
             event.start_date = req.start_date
         if req.end_date:
             event.end_date = req.end_date
         if req.location:
             event.location = req.location
-        if req.event_type_id:
-            event.event_type = req.event_type
         event.save()
         req.request_status = EventEditRequest.RequestStatus.APPROVED
         req.save()
@@ -152,10 +205,14 @@ class EventInvitationViewSet(viewsets.ModelViewSet):
     queryset = EventInvitation.objects.all()
     serializer_class = EventInvitationSerializer
 
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ["event", "user", "status"]
+
     def get_queryset(self):
         user = self.request.user
         if self.action in ("list", "retrieve"):
-            return EventInvitation.objects.filter(user=user)
+            from django.db.models import Q
+            return EventInvitation.objects.filter(Q(user=user) | Q(event__organizer=user))
         return EventInvitation.objects.all()
 
     def get_permissions(self):
@@ -169,7 +226,20 @@ class EventInvitationViewSet(viewsets.ModelViewSet):
         event = serializer.validated_data["event"]
         if event.organizer != self.request.user and not self.request.user.is_staff:
             raise PermissionDenied("Only the event organizer can send invitations.")
-        serializer.save()
+        invitation = serializer.save()
+        
+        from notifications.models import Notification, NotificationRecipient
+        notification = Notification.objects.create(
+            type=Notification.Type.EVENT_INVITE,
+            actor=self.request.user,
+            content=f"You have been invited to participate in '{event.title}'!",
+            link=f"/competition/{event.id}",
+            event=event,
+        )
+        NotificationRecipient.objects.create(
+            notification=notification,
+            recipient=invitation.user,
+        )
 
     def perform_update(self, serializer):
         invitation = self.get_object()

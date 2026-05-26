@@ -10,7 +10,9 @@ from .serializers import (
     UserBlockSerializer,
     UserFollowerSerializer,
     UserInterestSerializer,
+    NestedUserSerializer,
     AdminTokenObtainPairSerializer,
+    ChangePasswordSerializer,
 )
 
 
@@ -137,6 +139,38 @@ class UserInterestView(APIView):
         interests = UserInterest.objects.filter(user=user)
         serializer = UserInterestSerializer(interests, many=True)
         return Response(serializer.data)
+
+
+class ChangePasswordView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def post(self, request):
+        serializer = ChangePasswordSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        request.user.set_password(serializer.validated_data["new_password"])
+        request.user.save()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class DeleteAccountView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def post(self, request):
+        password = request.data.get("password", "")
+        if not request.user.check_password(password):
+            return Response(
+                {"detail": "Incorrect password."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        request.user.is_active = False
+        request.user.save()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class UserDetailView(generics.RetrieveAPIView):
+    queryset = User.objects.all()
+    serializer_class = NestedUserSerializer
+    permission_classes = (permissions.AllowAny,)
 
 
 class AdminTokenObtainPairView(TokenObtainPairView):

@@ -15,6 +15,8 @@ class AdminTokenObtainPairSerializer(TokenObtainPairSerializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
+    profile_picture = serializers.SerializerMethodField()
+
     class Meta:
         model = User
         fields = (
@@ -26,11 +28,23 @@ class UserSerializer(serializers.ModelSerializer):
             "bio",
             "gender",
             "profile_picture",
+            "theme",
             "created_at",
             "is_active",
             "is_staff",
         )
         read_only_fields = ("id", "email", "created_at", "is_active", "is_staff")
+
+    def get_profile_picture(self, obj):
+        if obj.profile_picture:
+            request = self.context.get("request")
+            if request:
+                url = obj.profile_picture.url
+                if not url.startswith("/"):
+                    url = "/" + url
+                return request.build_absolute_uri(url)
+            return obj.profile_picture.url
+        return ""
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -65,9 +79,22 @@ class UserInterestSerializer(serializers.ModelSerializer):
 
 
 class NestedUserSerializer(serializers.ModelSerializer):
+    profile_picture = serializers.SerializerMethodField()
+
     class Meta:
         model = User
         fields = ("id", "email", "first_name", "last_name", "profile_picture")
+
+    def get_profile_picture(self, obj):
+        if obj.profile_picture:
+            request = self.context.get("request")
+            if request:
+                url = obj.profile_picture.url
+                if not url.startswith("/"):
+                    url = "/" + url
+                return request.build_absolute_uri(url)
+            return obj.profile_picture.url
+        return ""
 
 
 class UserBlockSerializer(serializers.ModelSerializer):
@@ -95,3 +122,20 @@ class UserFollowerSerializer(serializers.ModelSerializer):
             "created_at",
         )
         read_only_fields = ("id", "created_at")
+
+
+class ChangePasswordSerializer(serializers.Serializer):
+    current_password = serializers.CharField()
+    new_password = serializers.CharField(min_length=8)
+    confirm_new_password = serializers.CharField()
+
+    def validate_current_password(self, value):
+        user = self.context["request"].user
+        if not user.check_password(value):
+            raise serializers.ValidationError("Current password is incorrect.")
+        return value
+
+    def validate(self, data):
+        if data["new_password"] != data["confirm_new_password"]:
+            raise serializers.ValidationError({"confirm_new_password": "Passwords do not match."})
+        return data

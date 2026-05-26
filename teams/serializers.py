@@ -1,21 +1,38 @@
 from rest_framework import serializers
-from .models import Team, TeamParticipant
+from events.models import Event
+from events.serializers import EventSerializer
+from accounts.serializers import NestedUserSerializer
+from .models import Team, TeamParticipant, TeamInvitation
+
+
+class TeamParticipantSerializer(serializers.ModelSerializer):
+    user_detail = NestedUserSerializer(source="user", read_only=True)
+
+    class Meta:
+        model = TeamParticipant
+        fields = ("id", "team", "user", "user_detail", "status", "leader")
+        read_only_fields = ("id",)
 
 
 class TeamSerializer(serializers.ModelSerializer):
     members_count = serializers.IntegerField(read_only=True)
+    event_detail = EventSerializer(source="event", read_only=True)
+    participants = TeamParticipantSerializer(many=True, read_only=True)
 
     class Meta:
         model = Team
         fields = (
-            "id", "event", "name", "picture",
-            "status", "ranking", "members_count",
+            "id", "event", "event_detail", "name", "picture",
+            "status", "ranking", "members_count", "participants"
         )
         read_only_fields = ("id",)
 
 
-class TeamParticipantSerializer(serializers.ModelSerializer):
+
+class TeamInvitationSerializer(serializers.ModelSerializer):
+    user_detail = NestedUserSerializer(source="user", read_only=True)
+
     class Meta:
-        model = TeamParticipant
-        fields = ("id", "team", "user", "status", "leader")
-        read_only_fields = ("id",)
+        model = TeamInvitation
+        fields = ("id", "team", "user", "user_detail", "status", "created_at")
+        read_only_fields = ("id", "created_at")

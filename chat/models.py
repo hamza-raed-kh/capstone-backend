@@ -33,7 +33,7 @@ class Channel(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=("team",),
+                fields=("team", "name"),
                 condition=models.Q(team__isnull=False),
                 name="unique_team_channel",
             )
