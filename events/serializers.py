@@ -13,6 +13,8 @@ class EventTypeSerializer(serializers.ModelSerializer):
 
 
 class EventSerializer(serializers.ModelSerializer):
+    team_event_ranking = serializers.IntegerField(read_only=True)
+
     class Meta:
         model = Event
         fields = (
@@ -20,6 +22,7 @@ class EventSerializer(serializers.ModelSerializer):
             "visibility", "reward", "capacity", "team_size_min",
             "team_size_max", "location", "description", "banner",
             "start_date", "end_date", "topics", "created_at", "updated_at",
+            "team_event_ranking",
         )
         read_only_fields = ("id", "organizer", "created_at", "updated_at")
 
