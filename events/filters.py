@@ -1,5 +1,5 @@
 import django_filters
-from .models import Event
+from .models import Event, EventEditRequest
 
 
 class EventFilter(django_filters.FilterSet):
@@ -30,3 +30,17 @@ class EventFilter(django_filters.FilterSet):
     class Meta:
         model = Event
         fields = ["organizer", "status", "status__in", "start_date__gte", "end_date__lte", "virtual", "topics"]
+
+
+class EventEditRequestFilter(django_filters.FilterSet):
+    request_status__in = django_filters.CharFilter(method="filter_status_in", label="Statuses (comma-separated)")
+
+    def filter_status_in(self, queryset, name, value):
+        statuses = [s.strip() for s in value.split(",") if s.strip()]
+        if statuses:
+            return queryset.filter(request_status__in=statuses)
+        return queryset
+
+    class Meta:
+        model = EventEditRequest
+        fields = ["event", "request_status", "request_status__in"]

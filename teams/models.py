@@ -3,6 +3,7 @@ from django.db import models
 
 class Team(models.Model):
     class Status(models.TextChoices):
+        DRAFT = "draft"
         PENDING = "pending"
         ACCEPTED = "accepted"
         REJECTED = "rejected"
@@ -12,7 +13,7 @@ class Team(models.Model):
     )
     name = models.CharField(max_length=200)
     picture = models.ImageField(upload_to="team_pictures/", blank=True)
-    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
     ranking = models.PositiveIntegerField(default=0)
 
     class Meta:
@@ -53,3 +54,25 @@ class TeamParticipant(models.Model):
 
     def __str__(self):
         return f"{self.user} in {self.team} ({self.status})"
+
+
+class TeamInvitation(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending"
+        ACCEPTED = "accepted"
+        REJECTED = "rejected"
+
+    team = models.ForeignKey(
+        Team, on_delete=models.CASCADE, related_name="invitations"
+    )
+    user = models.ForeignKey(
+        "accounts.User", on_delete=models.CASCADE, related_name="team_invitations"
+    )
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("team", "user")
+
+    def __str__(self):
+        return f"{self.user} invited to {self.team.name} ({self.status})"

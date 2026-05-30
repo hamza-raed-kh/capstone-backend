@@ -129,7 +129,7 @@ class ChannelTests(APITestCase):
         _create_event(self.client)
         self.client.post(
             BASE + "chat-channels/",
-            {"name": "General", "event": 1, "visibility": "public", "type": "normal"},
+            {"name": "General", "event": 2, "visibility": "public", "type": "normal"},
             format="json",
         )
         _register(self.client, "x@t.com", "Testpass123!", "X", "Y")
@@ -175,7 +175,7 @@ class MessageTests(APITestCase):
             {"content": "Hello!", "channel": 1},
             format="json",
         )
-        self.assertEqual(r.json()["user"], 1)
+        self.assertEqual(r.json()["user"]["id"], 1)
 
     def test_list_messages(self):
         self.client.post(

@@ -2,12 +2,17 @@ from django.shortcuts import get_object_or_404
 from rest_framework import generics, status, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from .models import User, UserBlock, UserFollower
+from rest_framework_simplejwt.views import TokenObtainPairView
+from .models import User, UserBlock, UserFollower, UserInterest
 from .serializers import (
     UserSerializer,
     RegisterSerializer,
     UserBlockSerializer,
     UserFollowerSerializer,
+    UserInterestSerializer,
+    NestedUserSerializer,
+    AdminTokenObtainPairSerializer,
+    ChangePasswordSerializer,
 )
 
 
@@ -130,3 +135,63 @@ class BlockedUsersListView(generics.ListAPIView):
 
     def get_queryset(self):
         return UserBlock.objects.filter(blocker=self.request.user)
+
+
+class UserInterestView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request):
+        interests = UserInterest.objects.filter(user=request.user)
+        serializer = UserInterestSerializer(interests, many=True)
+        return Response(serializer.data)
+
+    def put(self, request):
+        topic_ids = request.data.get("topic_ids", [])
+        if not isinstance(topic_ids, list):
+            return Response(
+                {"detail": "topic_ids must be a list."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        user = request.user
+        UserInterest.objects.filter(user=user).delete()
+        for tid in topic_ids:
+            UserInterest.objects.create(user=user, topic_id=tid)
+        interests = UserInterest.objects.filter(user=user)
+        serializer = UserInterestSerializer(interests, many=True)
+        return Response(serializer.data)
+
+
+class ChangePasswordView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def post(self, request):
+        serializer = ChangePasswordSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        request.user.set_password(serializer.validated_data["new_password"])
+        request.user.save()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class DeleteAccountView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def post(self, request):
+        password = request.data.get("password", "")
+        if not request.user.check_password(password):
+            return Response(
+                {"detail": "Incorrect password."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        request.user.is_active = False
+        request.user.save()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class UserDetailView(generics.RetrieveAPIView):
+    queryset = User.objects.all()
+    serializer_class = NestedUserSerializer
+    permission_classes = (permissions.AllowAny,)
+
+
+class AdminTokenObtainPairView(TokenObtainPairView):
+    serializer_class = AdminTokenObtainPairSerializer

@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from accounts.serializers import NestedUserSerializer
 from .models import (
     EventType, Event, EventTopic,
     EventEditRequest, EventInvitation, FAQQuestion,
@@ -35,20 +36,25 @@ class EventTopicSerializer(serializers.ModelSerializer):
 
 
 class EventEditRequestSerializer(serializers.ModelSerializer):
+    event_detail = EventSerializer(source="event", read_only=True)
+
     class Meta:
         model = EventEditRequest
         fields = (
-            "id", "event", "requested_by", "admin_comment",
-            "request_status", "title", "description", "start_date",
-            "end_date", "location", "event_type", "created_at",
+            "id", "event", "event_detail", "requested_by", "admin_comment",
+            "request_status", "description", "reward", "capacity",
+            "team_size_min", "team_size_max", "banner", "start_date",
+            "end_date", "location", "created_at",
         )
         read_only_fields = ("id", "requested_by", "created_at")
 
 
 class EventInvitationSerializer(serializers.ModelSerializer):
+    user_detail = NestedUserSerializer(source="user", read_only=True)
+
     class Meta:
         model = EventInvitation
-        fields = ("id", "event", "user", "status", "created_at")
+        fields = ("id", "event", "user", "user_detail", "status", "created_at")
         read_only_fields = ("id", "created_at")
 
 

@@ -81,14 +81,15 @@ class EventEditRequest(models.Model):
     request_status = models.CharField(
         max_length=10, choices=RequestStatus.choices, default=RequestStatus.PENDING
     )
-    title = models.CharField(max_length=200, blank=True)
     description = models.TextField(blank=True)
+    reward = models.CharField(max_length=200, blank=True)
+    capacity = models.PositiveIntegerField(null=True, blank=True)
+    team_size_min = models.PositiveIntegerField(null=True, blank=True)
+    team_size_max = models.PositiveIntegerField(null=True, blank=True)
+    banner = models.ImageField(upload_to="edit_request_banners/", blank=True, null=True)
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
     location = models.CharField(max_length=200, blank=True)
-    event_type = models.ForeignKey(
-        EventType, on_delete=models.SET_NULL, null=True, blank=True
-    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
