@@ -15,8 +15,6 @@ class AdminTokenObtainPairSerializer(TokenObtainPairSerializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
-    profile_picture = serializers.SerializerMethodField()
-
     class Meta:
         model = User
         fields = (
@@ -34,17 +32,9 @@ class UserSerializer(serializers.ModelSerializer):
             "is_staff",
         )
         read_only_fields = ("id", "email", "created_at", "is_active", "is_staff")
-
-    def get_profile_picture(self, obj):
-        if obj.profile_picture:
-            request = self.context.get("request")
-            if request:
-                url = obj.profile_picture.url
-                if not url.startswith("/"):
-                    url = "/" + url
-                return request.build_absolute_uri(url)
-            return obj.profile_picture.url
-        return ""
+        extra_kwargs = {
+            "profile_picture": {"required": False},
+        }
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -79,22 +69,9 @@ class UserInterestSerializer(serializers.ModelSerializer):
 
 
 class NestedUserSerializer(serializers.ModelSerializer):
-    profile_picture = serializers.SerializerMethodField()
-
     class Meta:
         model = User
         fields = ("id", "email", "first_name", "last_name", "profile_picture")
-
-    def get_profile_picture(self, obj):
-        if obj.profile_picture:
-            request = self.context.get("request")
-            if request:
-                url = obj.profile_picture.url
-                if not url.startswith("/"):
-                    url = "/" + url
-                return request.build_absolute_uri(url)
-            return obj.profile_picture.url
-        return ""
 
 
 class UserBlockSerializer(serializers.ModelSerializer):
