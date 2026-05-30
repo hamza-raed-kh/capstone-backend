@@ -135,7 +135,7 @@ class TeamViewSet(viewsets.ModelViewSet):
         team = self.get_object()
         if not team.participants.filter(user=request.user, leader=True, status=TeamParticipant.Status.ACCEPTED).exists():
             raise PermissionDenied("Only the team leader can submit.")
-        if team.status != Team.Status.DRAFT:
+        if team.status not in (Team.Status.DRAFT, Team.Status.REJECTED):
             return Response(
                 {"detail": f"Team already {team.status}"},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -159,15 +159,15 @@ class TeamViewSet(viewsets.ModelViewSet):
         from submissions.models import TextAnswer, NumericAnswer, ChoiceAnswer
         text_answers = TextAnswer.objects.filter(team=team).select_related("question")
         num_answers = NumericAnswer.objects.filter(team=team).select_related("question")
-        choice_answers = ChoiceAnswer.objects.filter(team=team).select_related("question")
+        choice_answers = ChoiceAnswer.objects.filter(team=team).select_related("choice__question")
         
         results = []
         for a in text_answers:
-            results.append({"question": a.question.content, "answer": a.text})
+            results.append({"question": a.question.content, "answer": a.answer_text})
         for a in num_answers:
-            results.append({"question": a.question.content, "answer": str(a.number)})
+            results.append({"question": a.question.content, "answer": str(a.answer_num)})
         for a in choice_answers:
-            results.append({"question": a.question.content, "answer": ", ".join([c.content for c in a.choices.all()])})
+            results.append({"question": a.choice.question.content, "answer": a.choice.content})
             
         return Response(results)
 

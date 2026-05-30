@@ -103,7 +103,11 @@ class TextAnswerViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         team_ids = _user_team_ids(user)
-        return TextAnswer.objects.filter(team_id__in=team_ids)
+        qs = TextAnswer.objects.filter(team_id__in=team_ids)
+        team = self.request.query_params.get("team")
+        if team:
+            qs = qs.filter(team_id=team)
+        return qs
 
     def get_permissions(self):
         return [permissions.IsAuthenticated()]
@@ -130,7 +134,11 @@ class NumericAnswerViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         team_ids = _user_team_ids(user)
-        return NumericAnswer.objects.filter(team_id__in=team_ids)
+        qs = NumericAnswer.objects.filter(team_id__in=team_ids)
+        team = self.request.query_params.get("team")
+        if team:
+            qs = qs.filter(team_id=team)
+        return qs
 
     def get_permissions(self):
         return [permissions.IsAuthenticated()]
@@ -157,7 +165,11 @@ class ChoiceAnswerViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         team_ids = _user_team_ids(user)
-        return ChoiceAnswer.objects.filter(team_id__in=team_ids)
+        qs = ChoiceAnswer.objects.filter(team_id__in=team_ids)
+        team = self.request.query_params.get("team")
+        if team:
+            qs = qs.filter(team_id=team)
+        return qs
 
     def get_permissions(self):
         return [permissions.IsAuthenticated()]
