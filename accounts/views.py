@@ -40,6 +40,26 @@ class MeView(APIView):
         request.user.save()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
+class UserView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request, pk):
+        target = get_object_or_404(User, pk=pk)
+        serializer = UserSerializer(target)
+        return Response(serializer.data)
+
+
+class FollowedUserView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request, pk):
+        target = get_object_or_404(User, pk=pk)
+        exists = UserFollower.objects.filter(
+            followed=target, follower=request.user
+        ).exists()
+
+        return Response({"is_followed": exists})
+
 
 class FollowUserView(APIView):
     permission_classes = (permissions.IsAuthenticated,)

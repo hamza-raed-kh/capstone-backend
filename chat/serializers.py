@@ -19,9 +19,17 @@ class ChannelSerializer(serializers.ModelSerializer):
 
 
 class MessageSerializer(serializers.ModelSerializer):
-    user = UserBriefSerializer(read_only=True)
+    user = serializers.PrimaryKeyRelatedField(read_only=True)
+    user_first_name = serializers.CharField(
+        source="user.first_name",
+        read_only=True,
+    )
+    user_last_name = serializers.CharField(
+        source="user.last_name",
+        read_only=True,
+    )
 
     class Meta:
         model = Message
-        fields = ("id", "channel", "user", "content", "created_at")
+        fields = ("id", "channel", "user", "user_first_name", "user_last_name", "content", "created_at")
         read_only_fields = ("id", "user", "created_at")

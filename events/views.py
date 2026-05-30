@@ -3,6 +3,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied
 from django_filters.rest_framework import DjangoFilterBackend
+from django.db.models import OuterRef, Subquery
 from accounts.permissions import IsEventOrganizer, IsStaffOrReadOnly
 from teams.models import TeamParticipant
 from .models import (
@@ -14,7 +15,9 @@ from .serializers import (
     EventEditRequestSerializer, EventInvitationSerializer,
     FAQQuestionSerializer,
 )
+
 from chat.models import Channel
+from teams.models import Team
 from .filters import EventFilter, EventEditRequestFilter
 
 
@@ -30,6 +33,31 @@ class EventViewSet(viewsets.ModelViewSet):
     filter_backends = [DjangoFilterBackend, filters.SearchFilter]
     filterset_class = EventFilter
     search_fields = ["title", "description", "reward", "location"]
+
+    @action(detail=False, methods=["get"])
+    def participated(self, request):
+        user_id = request.query_params.get("user_id")
+        user_id = user_id or request.user
+
+        user_rankings = Team.objects.filter(
+            event=OuterRef("pk"),
+            participants__user_id=user_id,
+            participants__status="accepted"
+        ).order_by("-ranking").values("ranking")[:1]
+
+        queryset = self.get_queryset().filter(
+            teams__participants__user_id=user_id,
+            teams__participants__status="accepted",
+            teams__status="accepted",
+            teams__ranking__gt=0,
+            # status=Event.Status.CLOSED,
+        ).annotate(
+            team_event_ranking=Subquery(user_rankings)
+        ).distinct()
+
+        serializer = self.get_serializer(queryset, many=True)
+
+        return Response(serializer.data)
 
     def get_permissions(self):
         if self.action in ("update", "partial_update", "destroy"):
