@@ -28,8 +28,12 @@ class MessageSerializer(serializers.ModelSerializer):
         source="user.last_name",
         read_only=True,
     )
+    user_profile_picture = serializers.ImageField(
+        source="user.profile_picture",
+        read_only=True,
+    )
 
     class Meta:
         model = Message
-        fields = ("id", "channel", "user", "user_first_name", "user_last_name", "content", "created_at")
+        fields = ("id", "channel", "user", "user_first_name", "user_last_name", "user_profile_picture", "content", "created_at")
         read_only_fields = ("id", "user", "created_at")
